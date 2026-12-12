@@ -8,6 +8,8 @@
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
+#include <limits>
+#include <numeric>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -127,8 +129,29 @@ struct Params {
     }
     uint64_t M_crt() const {
         uint64_t prod = 1;
-        for (auto m : crt_moduli) prod *= m;
+        for (auto m : crt_moduli) {
+            if (m < 2 || prod > p / m)
+                throw std::invalid_argument("Require CRT moduli >= 2 and product <= p");
+            if (std::gcd(prod, m) != 1)
+                throw std::invalid_argument("CRT moduli must be pairwise coprime");
+            prod *= m;
+        }
         return prod;
+    }
+    uint64_t checked_packing_modulus() const {
+        if (ell >= 64 || !std::isfinite(delta) || delta < 0)
+            throw std::invalid_argument("Invalid quantization parameters");
+        if (crt_moduli.empty() || (use_crt ? k != crt_moduli.size() : k != 1))
+            throw std::invalid_argument("Invalid packing factor or modulus count");
+        // The no-CRT benchmark keeps the full default list but uses only m_0.
+        const uint64_t modulus = use_crt ? M_crt() : crt_moduli.front();
+        if (modulus > p || modulus > INT64_MAX)
+            throw std::invalid_argument("Packing modulus exceeds p or signed arithmetic range");
+        const long double min_required = 2.0L * delta * Q_ell() + 1.0L;
+        for (size_t j = 0; j < k; ++j)
+            if (crt_moduli[j] <= min_required)
+                throw std::invalid_argument("Require each packing modulus > 2*Delta*Q_ell + 1");
+        return modulus;
     }
     size_t L() const { return (u + k - 1) / k; }
     size_t B_blk() const { return (L() + RING_N - 1) / RING_N; }
@@ -622,7 +645,27 @@ static inline int64_t center_mod(uint64_t r, uint64_t m) {
                         : static_cast<int64_t>(r);
 }
 
+// CRT permits composite moduli. Extended Euclid needs only gcd(a, m) = 1.
+static inline uint64_t crt_inverse(uint64_t a, uint64_t m) {
+    if (m < 2) throw std::invalid_argument("Invalid CRT modulus");
+    uint64_t r = m, next_r = a % m;
+    __int128 t = 0, next_t = 1;
+    while (next_r != 0) {
+        const uint64_t q = r / next_r;
+        const uint64_t rem = r % next_r;
+        const __int128 coeff = t - q * next_t;
+        r = next_r;
+        next_r = rem;
+        t = next_t;
+        next_t = coeff;
+    }
+    if (r != 1) throw std::invalid_argument("Noninvertible CRT factor");
+    return static_cast<uint64_t>(t < 0 ? t + m : t);
+}
+
 static inline std::vector<PolyP> encode_two_tier(const std::vector<double>& secret, const Params& params) {
+    const uint64_t M = params.checked_packing_modulus();
+    if (secret.size() != params.u) throw std::invalid_argument("Unexpected secret length");
     uint64_t Q = params.Q_ell();
     size_t L = params.L();
     size_t k = params.k;
@@ -631,12 +674,10 @@ static inline std::vector<PolyP> encode_two_tier(const std::vector<double>& secr
 
     std::vector<uint64_t> packed(L, 0);
     if (params.use_crt) {
-        uint64_t M = params.M_crt();
         std::vector<uint64_t> Mj(k), Nj(k);
         for (size_t j = 0; j < k; ++j) {
             Mj[j] = M / params.crt_moduli[j];
-            // gcd(Mj[j], m_j) == 1; all default moduli are prime
-            Nj[j] = inv_mod(Mj[j] % params.crt_moduli[j], params.crt_moduli[j]);
+            Nj[j] = crt_inverse(Mj[j], params.crt_moduli[j]);
         }
         for (size_t g = 0; g < L; ++g) {
             unsigned __int128 acc = 0;
@@ -665,6 +706,7 @@ static inline std::vector<PolyP> encode_two_tier(const std::vector<double>& secr
 
 static inline std::vector<double> decode_two_tier(
     const std::vector<PolyP>& polys, const Params& params, bool check_range = true) {
+    const uint64_t M = params.checked_packing_modulus();
     if (polys.size() != params.B_blk())
         throw std::runtime_error("Unexpected polynomial block count");
     size_t L = params.L();
@@ -685,7 +727,6 @@ static inline std::vector<double> decode_two_tier(
     int64_t max_q = params.max_quant_int();
     size_t pos = 0;
     if (params.use_crt) {
-        uint64_t M = params.M_crt();
         for (size_t g = 0; g < L; ++g) {
             uint64_t ag = packed[g];
             if (check_range && ag >= M)
@@ -802,6 +843,9 @@ static inline void unpack_opening_plaintext(
 
 static inline std::vector<uint64_t> lagrange_weights_at_zero(const std::vector<size_t>& pids, uint64_t p) {
     size_t t = pids.size();
+    if (t == 0) throw std::runtime_error("Empty interpolation set");
+    for (size_t id : pids)
+        if (id == 0 || id >= p) throw std::runtime_error("Invalid interpolation point");
     std::vector<uint64_t> w(t);
     for (size_t i = 0; i < t; ++i) {
         uint64_t xi = pids[i];
@@ -809,6 +853,7 @@ static inline std::vector<uint64_t> lagrange_weights_at_zero(const std::vector<s
         for (size_t j = 0; j < t; ++j) {
             if (i == j) continue;
             uint64_t xj = pids[j];
+            if (xi == xj) throw std::runtime_error("Duplicate participant_id in pseudo-shares");
             num = mul_mod(num, sub_mod(0, xj, p), p);
             den = mul_mod(den, sub_mod(xi, xj, p), p);
         }
@@ -952,26 +997,31 @@ static inline PolyZ derive_challenge(
 // ---------------------------------------------------------------------------
 
 static inline PublicParameters setup(const Params& params, const std::vector<uint8_t>& sid) {
+    params.checked_packing_modulus();
     PublicParameters pp;
     pp.params = params;
     pp.sid = sid;
     pp.p_ntt.init(params.p, params.psi_32);
 
-    // Compute pp_hash (exact match with Python _compute_pp_hash)
+    // Matches Python _compute_pp_hash. Lengths and integers use unsigned 64-bit BE.
+    static_assert(sizeof(double) == sizeof(uint64_t) && std::numeric_limits<double>::is_iec559,
+                  "Parameter encoding requires IEEE 754 binary64");
+    const double delta = params.delta == 0.0 ? 0.0 : params.delta; // Canonical +0.
+    uint64_t delta_bits;
+    std::memcpy(&delta_bits, &delta, sizeof(delta_bits));
+    static constexpr char tag[] = "DP-LMVSS-PP-v2";
     Shake256 hx;
+    hx.update(reinterpret_cast<const uint8_t*>(tag), sizeof(tag) - 1);
+    hx.update_u64_be(sid.size());
     hx.update(sid);
-    hx.update_u32_be(static_cast<uint32_t>(params.n));
-    hx.update_u32_be(static_cast<uint32_t>(params.t));
-    hx.update_u32_be(static_cast<uint32_t>(params.u));
-    hx.update_u32_be(static_cast<uint32_t>(params.k));
-    hx.update_u64_be(params.p);
-    hx.update_u64_be(params.psi_32);
-    hx.update_u32_be(params.ell);
-    hx.update_u32_be(params.use_crt ? 1U : 0U);
-    hx.update_u32_be(static_cast<uint32_t>(params.kappa));
-    hx.update_u32_be(static_cast<uint32_t>(params.d_hide));
-    hx.update_u32_be(static_cast<uint32_t>(params.eta_com));
-    hx.update_u32_be(static_cast<uint32_t>(params.tau_chal));
+    const uint64_t fields[] = {
+        params.n, params.t, params.u, params.k, RING_N, params.p, params.psi_32,
+        params.ell, delta_bits, static_cast<uint64_t>(params.max_quant_int()),
+        params.use_crt, params.seed_bytes, KEM_Q, KEM_D, KEM_ETA, KEM_ZETA,
+        params.kappa, params.d_hide, static_cast<uint64_t>(params.eta_com),
+        params.tau_chal, params.dual_checks, params.alpha_rej, params.crt_moduli.size()
+    };
+    for (uint64_t field : fields) hx.update_u64_be(field);
     for (uint64_t m : params.crt_moduli) hx.update_u64_be(m);
     pp.pp_hash = hx.digest(32);
 
@@ -1415,6 +1465,23 @@ static inline PseudoShare pseudo_share_gen(
     return ps;
 }
 
+// A supplied vector is only a hint. Cache one independently computed result
+// per thread, keyed by field and ordered, distinct interpolation points.
+static inline const std::vector<uint64_t>& checked_lagrange_weights(
+    const std::vector<size_t>& pids, uint64_t p, const std::vector<uint64_t>& supplied) {
+    struct Cache {
+        uint64_t modulus;
+        std::vector<size_t> ids;
+        std::vector<uint64_t> weights;
+    };
+    static thread_local Cache cache{};
+    if (cache.weights.empty() || cache.modulus != p || cache.ids != pids)
+        cache = Cache{p, pids, lagrange_weights_at_zero(pids, p)};
+    if (supplied != cache.weights)
+        throw std::runtime_error("Invalid precomputed Lagrange weights");
+    return cache.weights;
+}
+
 static inline std::vector<double> reconstruct(
     const PublicParameters& pp, const StageDescriptor& desc,
     const std::vector<PseudoShare>& pseudo_shares, bool verify = true,
@@ -1426,14 +1493,23 @@ static inline std::vector<double> reconstruct(
 
     std::vector<size_t> pids(t);
     for (size_t l = 0; l < t; ++l) {
-        if (verify && !verify_pseudo_share(pp, desc, pseudo_shares[l]))
-            throw std::runtime_error("Active cheater detected: P_" + std::to_string(pseudo_shares[l].participant_id));
         pids[l] = pseudo_shares[l].participant_id;
+        if (pids[l] == 0 || pids[l] > pr.n)
+            throw std::runtime_error("Invalid participant_id in pseudo-shares");
+        if (pseudo_shares[l].stage_id != desc.stage_id || pseudo_shares[l].sigma_polys.size() != B)
+            throw std::runtime_error("Invalid pseudo-share stage or block count");
     }
 
     std::vector<uint64_t> local_w;
-    const std::vector<uint64_t>& w = precomputed_weights ? *precomputed_weights
-                                                         : (local_w = lagrange_weights_at_zero(pids, p));
+    const auto& w = precomputed_weights
+        ? checked_lagrange_weights(pids, p, *precomputed_weights)
+        : (local_w = lagrange_weights_at_zero(pids, p));
+
+    if (verify) {
+        for (size_t l = 0; l < t; ++l)
+            if (!verify_pseudo_share(pp, desc, pseudo_shares[l]))
+                throw std::runtime_error("Active cheater detected: P_" + std::to_string(pids[l]));
+    }
 
     std::vector<PolyP> secret_polys(B);
     for (size_t b = 0; b < B; ++b) {

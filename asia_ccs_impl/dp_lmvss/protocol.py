@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 import hashlib
+import math
 import secrets
 import struct
 from dataclasses import dataclass
+from functools import lru_cache
 from typing import Dict, List, Optional, Sequence, Tuple, Union
 
 from .codec import Number, decode_two_tier, encode_two_tier
-from .params import DPLMVSSParams
+from .params import DPLMVSSParams, KEM_ZETA
 from .primitives import (
     ShakeBitStream,
     bdlop_commit,
@@ -253,27 +255,22 @@ def _derive_challenge(
 
 
 def _compute_pp_hash(params: DPLMVSSParams, sid: bytes) -> bytes:
-    h = hashlib.shake_256()
+    """DP-LMVSS-PP-v2: big-endian uint64 fields, except binary64 delta."""
+    if not 0 <= params.ell < 64 or not math.isfinite(params.delta) or params.delta < 0:
+        raise ValueError("Invalid grid parameters")
+    h = hashlib.shake_256(b"DP-LMVSS-PP-v2")
+    h.update(struct.pack(">Q", len(sid)))
     h.update(sid)
-    h.update(
-        struct.pack(
-            ">IIIIQQIIIIII",
-            params.n,
-            params.t,
-            params.u,
-            params.k,
-            params.p,
-            params.psi_32,
-            params.ell,
-            1 if params.use_crt else 0,
-            params.kappa,
-            params.d_hide,
-            params.eta_com,
-            params.tau_chal,
-        )
-    )
-    for m in params.crt_moduli:
-        h.update(struct.pack(">Q", m))
+    h.update(struct.pack(">8Qd", params.n, params.t, params.u, params.k, params.N,
+                         params.p, params.psi_32, params.ell, params.delta or 0.0))
+    for value in (
+        params.max_quant_int, int(params.use_crt), params.seed_bytes,
+        params.q_kem, params.d_kem, params.eta_kem, KEM_ZETA,
+        params.kappa, params.d_hide, params.eta_com,
+        params.tau_chal, params.dual_checks, params.alpha_rej,
+        len(params.crt_moduli), *params.crt_moduli,
+    ):
+        h.update(struct.pack(">Q", value))
     return h.digest(32)
 
 
@@ -692,6 +689,12 @@ def verify_pseudo_share(
     )
 
 
+@lru_cache(maxsize=16)
+def _cached_weights(pids: Tuple[int, ...], p: int) -> Tuple[int, ...]:
+    """Only cache immutable, locally computed weights for this ordered set."""
+    return tuple(lagrange_weights_at_zero(pids, p))
+
+
 def reconstruct(
     pp: PublicParameters,
     desc: StageDescriptor,
@@ -710,9 +713,17 @@ def reconstruct(
         raise ValueError(f"Need at least t={t} pseudo-shares, got {len(pseudo_shares)}")
 
     selected = list(pseudo_shares[:t])
-    pids = [ps.participant_id for ps in selected]
-    if len(set(pids)) != t:
-        raise ValueError("Duplicate participant_id in pseudo-shares")
+    pids = tuple(ps.participant_id for ps in selected)
+    if any(type(pid) is not int or not 1 <= pid <= params.n for pid in pids):
+        raise ValueError("Invalid participant_id in pseudo-shares")
+    if any(ps.stage_id != desc.stage_id or len(ps.sigma_polys) != B for ps in selected):
+        raise ValueError("Invalid pseudo-share stage or block count")
+    if precomputed_weights is None:
+        weights = lagrange_weights_at_zero(pids, p)
+    else:
+        weights = _cached_weights(pids, p)
+        if tuple(precomputed_weights) != weights:
+            raise ValueError("Invalid precomputed Lagrange weights")
 
     if verify:
         for ps in selected:
@@ -720,12 +731,6 @@ def reconstruct(
                 raise ValueError(
                     f"Active cheating detected: invalid pseudo-share from participant P_{ps.participant_id}"
                 )
-
-    weights = (
-        list(precomputed_weights)
-        if precomputed_weights is not None
-        else lagrange_weights_at_zero(pids, p)
-    )
 
     # Direct Lagrange linear combination over R_p (zero matrix inversion!)
     secret_polys: List[List[int]] = []

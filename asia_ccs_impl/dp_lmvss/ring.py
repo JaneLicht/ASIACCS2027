@@ -288,6 +288,10 @@ def build_rs_parity_check(n: int, t: int, p: int) -> List[List[int]]:
 def lagrange_weights_at_zero(participant_ids: Sequence[int], p: int) -> List[int]:
     """Compute O(t^2) scalar Lagrange weights omega_l to evaluate f(0) from {f(id_l)}."""
     t = len(participant_ids)
+    if not t or any(type(pid) is not int or not 1 <= pid < p for pid in participant_ids):
+        raise ValueError("Invalid interpolation points")
+    if len(set(participant_ids)) != t:
+        raise ValueError("Duplicate participant_id in pseudo-shares")
     weights: List[int] = []
     for i in range(t):
         xi = participant_ids[i]
