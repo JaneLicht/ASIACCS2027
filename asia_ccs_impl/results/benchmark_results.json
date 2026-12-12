@@ -1,0 +1,669 @@
+{
+  "environment": {
+    "python_version": "3.13.11",
+    "rng_mode": "deterministic_test_seed_for_reproducibility"
+  },
+  "micro_ops": {
+    "P1_N4096_u192_L64": {
+      "N": 4096,
+      "u": 192,
+      "L": 64,
+      "n": 8,
+      "t": 5,
+      "C1_inv": {
+        "n_samples": 5,
+        "median_ms": 0.1275,
+        "mean_ms": 0.1323,
+        "stdev_ms": 0.0102,
+        "min_ms": 0.1236,
+        "max_ms": 0.145
+      },
+      "Bi_G": {
+        "n_samples": 5,
+        "median_ms": 0.32,
+        "mean_ms": 0.3157,
+        "stdev_ms": 0.0082,
+        "min_ms": 0.305,
+        "max_ms": 0.323
+      },
+      "M2_expand": {
+        "n_samples": 3,
+        "median_ms": 2.3913,
+        "mean_ms": 2.3816,
+        "stdev_ms": 0.0395,
+        "min_ms": 2.3382,
+        "max_ms": 2.4154
+      },
+      "M2_C2_mul": {
+        "n_samples": 3,
+        "median_ms": 2.5875,
+        "mean_ms": 2.5663,
+        "stdev_ms": 0.0764,
+        "min_ms": 2.4816,
+        "max_ms": 2.6299
+      },
+      "H_RLWE": {
+        "n_samples": 3,
+        "median_ms": 42.6189,
+        "mean_ms": 43.0879,
+        "stdev_ms": 2.6986,
+        "min_ms": 40.6545,
+        "max_ms": 45.9902
+      },
+      "PRF_LWE": {
+        "n_samples": 3,
+        "median_ms": 2.8139,
+        "mean_ms": 3.2109,
+        "stdev_ms": 0.7309,
+        "min_ms": 2.7643,
+        "max_ms": 4.0544
+      },
+      "PRG_mask": {
+        "n_samples": 5,
+        "median_ms": 0.126,
+        "mean_ms": 0.1282,
+        "stdev_ms": 0.0048,
+        "min_ms": 0.1248,
+        "max_ms": 0.1365
+      }
+    },
+    "P2_N8192_u384_L128": {
+      "N": 8192,
+      "u": 384,
+      "L": 128,
+      "n": 8,
+      "t": 5,
+      "C1_inv": {
+        "n_samples": 5,
+        "median_ms": 0.1264,
+        "mean_ms": 0.1483,
+        "stdev_ms": 0.0508,
+        "min_ms": 0.1238,
+        "max_ms": 0.2392
+      },
+      "Bi_G": {
+        "n_samples": 5,
+        "median_ms": 0.7732,
+        "mean_ms": 0.9714,
+        "stdev_ms": 0.4182,
+        "min_ms": 0.6068,
+        "max_ms": 1.4275
+      },
+      "M2_expand": {
+        "n_samples": 3,
+        "median_ms": 9.9402,
+        "mean_ms": 9.9871,
+        "stdev_ms": 0.0822,
+        "min_ms": 9.939,
+        "max_ms": 10.082
+      },
+      "M2_C2_mul": {
+        "n_samples": 3,
+        "median_ms": 10.0517,
+        "mean_ms": 10.005,
+        "stdev_ms": 0.2667,
+        "min_ms": 9.718,
+        "max_ms": 10.2452
+      },
+      "H_RLWE": {
+        "n_samples": 3,
+        "median_ms": 94.3756,
+        "mean_ms": 93.1615,
+        "stdev_ms": 2.8121,
+        "min_ms": 89.9463,
+        "max_ms": 95.1627
+      },
+      "PRF_LWE": {
+        "n_samples": 3,
+        "median_ms": 11.731,
+        "mean_ms": 11.918,
+        "stdev_ms": 0.5401,
+        "min_ms": 11.4963,
+        "max_ms": 12.5268
+      },
+      "PRG_mask": {
+        "n_samples": 5,
+        "median_ms": 0.2483,
+        "mean_ms": 0.2482,
+        "stdev_ms": 0.0015,
+        "min_ms": 0.2466,
+        "max_ms": 0.2503
+      }
+    }
+  },
+  "E1_protocol": {
+    "P1_CRT": {
+      "label": "P1_CRT",
+      "params": {
+        "n": 8,
+        "t": 5,
+        "m": 1,
+        "u": 192,
+        "k": 3,
+        "L": 64,
+        "N": 4096,
+        "b_q": 60,
+        "use_crt": true,
+        "mask_mode": "full"
+      },
+      "timings": {
+        "setup": {
+          "n_samples": 3,
+          "median_ms": 0.0313,
+          "mean_ms": 0.0324,
+          "stdev_ms": 0.0021,
+          "min_ms": 0.031,
+          "max_ms": 0.0348
+        },
+        "crt_encode_stage": {
+          "n_samples": 5,
+          "median_ms": 0.3267,
+          "mean_ms": 0.3484,
+          "stdev_ms": 0.0647,
+          "min_ms": 0.3055,
+          "max_ms": 0.4621
+        },
+        "crt_decode_stage": {
+          "n_samples": 5,
+          "median_ms": 0.0395,
+          "mean_ms": 0.0393,
+          "stdev_ms": 0.0019,
+          "min_ms": 0.0372,
+          "max_ms": 0.0422
+        },
+        "share_gen_all_stages": {
+          "n_samples": 3,
+          "median_ms": 384.4551,
+          "mean_ms": 384.0777,
+          "stdev_ms": 3.2798,
+          "min_ms": 380.6255,
+          "max_ms": 387.1524
+        },
+        "share_gen_per_stage_median_ms": 384.4551,
+        "pseudo_share_single": {
+          "n_samples": 3,
+          "median_ms": 50.6391,
+          "mean_ms": 51.2081,
+          "stdev_ms": 2.1418,
+          "min_ms": 49.4083,
+          "max_ms": 53.577
+        },
+        "pseudo_share_all_n": {
+          "n_samples": 3,
+          "median_ms": 418.2811,
+          "mean_ms": 419.7362,
+          "stdev_ms": 3.9909,
+          "min_ms": 416.677,
+          "max_ms": 424.2505
+        },
+        "reconstruct_t": {
+          "n_samples": 5,
+          "median_ms": 0.3458,
+          "mean_ms": 0.3439,
+          "stdev_ms": 0.006,
+          "min_ms": 0.3375,
+          "max_ms": 0.3515
+        }
+      },
+      "peak_memory_sharegen_kb": 1170.04
+    },
+    "P1_NoCRT": {
+      "label": "P1_NoCRT",
+      "params": {
+        "n": 8,
+        "t": 5,
+        "m": 1,
+        "u": 192,
+        "k": 1,
+        "L": 192,
+        "N": 4096,
+        "b_q": 60,
+        "use_crt": false,
+        "mask_mode": "full"
+      },
+      "timings": {
+        "setup": {
+          "n_samples": 3,
+          "median_ms": 0.0319,
+          "mean_ms": 0.032,
+          "stdev_ms": 0.0013,
+          "min_ms": 0.0307,
+          "max_ms": 0.0333
+        },
+        "crt_encode_stage": {
+          "n_samples": 5,
+          "median_ms": 0.281,
+          "mean_ms": 0.282,
+          "stdev_ms": 0.0032,
+          "min_ms": 0.2787,
+          "max_ms": 0.2869
+        },
+        "crt_decode_stage": {
+          "n_samples": 5,
+          "median_ms": 0.0445,
+          "mean_ms": 0.0444,
+          "stdev_ms": 0.001,
+          "min_ms": 0.0434,
+          "max_ms": 0.046
+        },
+        "share_gen_all_stages": {
+          "n_samples": 3,
+          "median_ms": 656.1089,
+          "mean_ms": 655.6473,
+          "stdev_ms": 4.6654,
+          "min_ms": 650.7682,
+          "max_ms": 660.0647
+        },
+        "share_gen_per_stage_median_ms": 656.1089,
+        "pseudo_share_single": {
+          "n_samples": 3,
+          "median_ms": 103.1321,
+          "mean_ms": 104.7733,
+          "stdev_ms": 3.4402,
+          "min_ms": 102.461,
+          "max_ms": 108.7267
+        },
+        "pseudo_share_all_n": {
+          "n_samples": 3,
+          "median_ms": 826.7756,
+          "mean_ms": 823.9377,
+          "stdev_ms": 15.8112,
+          "min_ms": 806.8998,
+          "max_ms": 838.1378
+        },
+        "reconstruct_t": {
+          "n_samples": 5,
+          "median_ms": 0.9207,
+          "mean_ms": 0.945,
+          "stdev_ms": 0.0597,
+          "min_ms": 0.8869,
+          "max_ms": 1.0425
+        }
+      },
+      "peak_memory_sharegen_kb": 6447.22
+    },
+    "P2_CRT": {
+      "label": "P2_CRT",
+      "params": {
+        "n": 8,
+        "t": 5,
+        "m": 1,
+        "u": 384,
+        "k": 3,
+        "L": 128,
+        "N": 8192,
+        "b_q": 60,
+        "use_crt": true,
+        "mask_mode": "full"
+      },
+      "timings": {
+        "setup": {
+          "n_samples": 3,
+          "median_ms": 0.05,
+          "mean_ms": 0.05,
+          "stdev_ms": 0.0061,
+          "min_ms": 0.044,
+          "max_ms": 0.0561
+        },
+        "crt_encode_stage": {
+          "n_samples": 5,
+          "median_ms": 0.6804,
+          "mean_ms": 0.7263,
+          "stdev_ms": 0.1119,
+          "min_ms": 0.63,
+          "max_ms": 0.8771
+        },
+        "crt_decode_stage": {
+          "n_samples": 5,
+          "median_ms": 0.0741,
+          "mean_ms": 0.0753,
+          "stdev_ms": 0.004,
+          "min_ms": 0.0723,
+          "max_ms": 0.0823
+        },
+        "share_gen_all_stages": {
+          "n_samples": 3,
+          "median_ms": 916.8946,
+          "mean_ms": 916.4171,
+          "stdev_ms": 9.7024,
+          "min_ms": 906.4848,
+          "max_ms": 925.8719
+        },
+        "share_gen_per_stage_median_ms": 916.8946,
+        "pseudo_share_single": {
+          "n_samples": 3,
+          "median_ms": 124.0726,
+          "mean_ms": 125.5432,
+          "stdev_ms": 3.6422,
+          "min_ms": 122.8662,
+          "max_ms": 129.6907
+        },
+        "pseudo_share_all_n": {
+          "n_samples": 3,
+          "median_ms": 992.4631,
+          "mean_ms": 995.6952,
+          "stdev_ms": 20.293,
+          "min_ms": 977.2123,
+          "max_ms": 1017.4103
+        },
+        "reconstruct_t": {
+          "n_samples": 5,
+          "median_ms": 0.7752,
+          "mean_ms": 0.7613,
+          "stdev_ms": 0.0855,
+          "min_ms": 0.6676,
+          "max_ms": 0.8795
+        }
+      },
+      "peak_memory_sharegen_kb": 2952.96
+    },
+    "P2_NoCRT": {
+      "label": "P2_NoCRT",
+      "params": {
+        "n": 8,
+        "t": 5,
+        "m": 1,
+        "u": 384,
+        "k": 1,
+        "L": 384,
+        "N": 8192,
+        "b_q": 60,
+        "use_crt": false,
+        "mask_mode": "full"
+      },
+      "timings": {
+        "setup": {
+          "n_samples": 3,
+          "median_ms": 0.0454,
+          "mean_ms": 0.0457,
+          "stdev_ms": 0.0031,
+          "min_ms": 0.0427,
+          "max_ms": 0.0489
+        },
+        "crt_encode_stage": {
+          "n_samples": 5,
+          "median_ms": 0.7601,
+          "mean_ms": 0.7429,
+          "stdev_ms": 0.0394,
+          "min_ms": 0.6731,
+          "max_ms": 0.7656
+        },
+        "crt_decode_stage": {
+          "n_samples": 5,
+          "median_ms": 0.0901,
+          "mean_ms": 0.09,
+          "stdev_ms": 0.0012,
+          "min_ms": 0.0886,
+          "max_ms": 0.0915
+        },
+        "share_gen_all_stages": {
+          "n_samples": 3,
+          "median_ms": 1926.1141,
+          "mean_ms": 1921.3771,
+          "stdev_ms": 8.2343,
+          "min_ms": 1911.8689,
+          "max_ms": 1926.1482
+        },
+        "share_gen_per_stage_median_ms": 1926.1141,
+        "pseudo_share_single": {
+          "n_samples": 3,
+          "median_ms": 332.5686,
+          "mean_ms": 331.6273,
+          "stdev_ms": 6.7552,
+          "min_ms": 324.4508,
+          "max_ms": 337.8624
+        },
+        "pseudo_share_all_n": {
+          "n_samples": 3,
+          "median_ms": 2877.1576,
+          "mean_ms": 2869.1393,
+          "stdev_ms": 45.6084,
+          "min_ms": 2820.0535,
+          "max_ms": 2910.2068
+        },
+        "reconstruct_t": {
+          "n_samples": 5,
+          "median_ms": 1.7502,
+          "mean_ms": 1.7708,
+          "stdev_ms": 0.0333,
+          "min_ms": 1.7462,
+          "max_ms": 1.8224
+        }
+      },
+      "peak_memory_sharegen_kb": 25044.69
+    }
+  },
+  "E2_packing_u8192": {
+    "u": 8192,
+    "k": 3,
+    "L": 2731,
+    "intcrt_encode": {
+      "n_samples": 5,
+      "median_ms": 16.8467,
+      "mean_ms": 17.3472,
+      "stdev_ms": 2.2434,
+      "min_ms": 15.1777,
+      "max_ms": 21.1293
+    },
+    "intcrt_decode": {
+      "n_samples": 5,
+      "median_ms": 2.1358,
+      "mean_ms": 2.1818,
+      "stdev_ms": 0.4647,
+      "min_ms": 1.5444,
+      "max_ms": 2.7529
+    },
+    "compact_base_encode": {
+      "n_samples": 5,
+      "median_ms": 16.5587,
+      "mean_ms": 16.7217,
+      "stdev_ms": 2.6511,
+      "min_ms": 13.9803,
+      "max_ms": 21.064
+    },
+    "compact_base_decode": {
+      "n_samples": 5,
+      "median_ms": 2.1043,
+      "mean_ms": 2.1705,
+      "stdev_ms": 0.2149,
+      "min_ms": 1.9753,
+      "max_ms": 2.4351
+    }
+  },
+  "E3_public_shift": {
+    "P1_Shift_CRT": {
+      "n": 8,
+      "t": 5,
+      "m": 1,
+      "u": 192,
+      "L": 64,
+      "N": 4096,
+      "share_gen_all_stages": {
+        "n_samples": 3,
+        "median_ms": 2.5231,
+        "mean_ms": 2.552,
+        "stdev_ms": 0.2178,
+        "min_ms": 2.35,
+        "max_ms": 2.7828
+      },
+      "share_gen_per_stage_median_ms": 2.5231,
+      "pseudo_share_single": {
+        "n_samples": 3,
+        "median_ms": 0.137,
+        "mean_ms": 0.1476,
+        "stdev_ms": 0.0196,
+        "min_ms": 0.1357,
+        "max_ms": 0.1702
+      },
+      "pseudo_share_all_n": {
+        "n_samples": 3,
+        "median_ms": 1.2676,
+        "mean_ms": 1.2862,
+        "stdev_ms": 0.0346,
+        "min_ms": 1.2649,
+        "max_ms": 1.3262
+      },
+      "reconstruct_t": {
+        "n_samples": 5,
+        "median_ms": 0.5083,
+        "mean_ms": 0.492,
+        "stdev_ms": 0.0934,
+        "min_ms": 0.3995,
+        "max_ms": 0.6301
+      },
+      "peak_memory_sharegen_kb": 131.54
+    },
+    "P2_Shift_CRT": {
+      "n": 8,
+      "t": 5,
+      "m": 1,
+      "u": 384,
+      "L": 128,
+      "N": 8192,
+      "share_gen_all_stages": {
+        "n_samples": 3,
+        "median_ms": 4.3815,
+        "mean_ms": 4.5975,
+        "stdev_ms": 0.7966,
+        "min_ms": 3.9312,
+        "max_ms": 5.4799
+      },
+      "share_gen_per_stage_median_ms": 4.3815,
+      "pseudo_share_single": {
+        "n_samples": 3,
+        "median_ms": 0.4122,
+        "mean_ms": 0.4065,
+        "stdev_ms": 0.0104,
+        "min_ms": 0.3945,
+        "max_ms": 0.4129
+      },
+      "pseudo_share_all_n": {
+        "n_samples": 3,
+        "median_ms": 2.4291,
+        "mean_ms": 2.5676,
+        "stdev_ms": 0.3251,
+        "min_ms": 2.3346,
+        "max_ms": 2.939
+      },
+      "reconstruct_t": {
+        "n_samples": 5,
+        "median_ms": 0.7543,
+        "mean_ms": 0.7826,
+        "stdev_ms": 0.0974,
+        "min_ms": 0.6667,
+        "max_ms": 0.9128
+      },
+      "peak_memory_sharegen_kb": 261.55
+    }
+  },
+  "communication": {
+    "P1_CRT": {
+      "u": 192,
+      "k": 3,
+      "L": 64,
+      "B_blk": 1,
+      "b_q": 60,
+      "serialization_source": "full_protocol_output",
+      "theory_state_one_bytes": 556,
+      "theory_state_all_bytes": 4448,
+      "theory_public_stage_bytes": 3840,
+      "theory_pseudo_one_bytes": 480,
+      "theory_pseudo_t_bytes": 2400,
+      "theory_pseudo_n_bytes": 3840,
+      "theory_total_m_stages_t_bytes": 23168,
+      "serialized_state_one_bytes": 568,
+      "serialized_public_stage_bytes": 3854,
+      "serialized_pseudo_one_bytes": 494
+    },
+    "P1_NoCRT": {
+      "u": 192,
+      "k": 1,
+      "L": 192,
+      "B_blk": 1,
+      "b_q": 60,
+      "serialization_source": "full_protocol_output",
+      "theory_state_one_bytes": 1516,
+      "theory_state_all_bytes": 12128,
+      "theory_public_stage_bytes": 11520,
+      "theory_pseudo_one_bytes": 1440,
+      "theory_pseudo_t_bytes": 7200,
+      "theory_pseudo_n_bytes": 11520,
+      "theory_total_m_stages_t_bytes": 68288,
+      "serialized_state_one_bytes": 1528,
+      "serialized_public_stage_bytes": 11534,
+      "serialized_pseudo_one_bytes": 1454
+    },
+    "P2_CRT": {
+      "u": 384,
+      "k": 3,
+      "L": 128,
+      "B_blk": 1,
+      "b_q": 60,
+      "serialization_source": "full_protocol_output",
+      "theory_state_one_bytes": 1036,
+      "theory_state_all_bytes": 8288,
+      "theory_public_stage_bytes": 7680,
+      "theory_pseudo_one_bytes": 960,
+      "theory_pseudo_t_bytes": 4800,
+      "theory_pseudo_n_bytes": 7680,
+      "theory_total_m_stages_t_bytes": 45728,
+      "serialized_state_one_bytes": 1048,
+      "serialized_public_stage_bytes": 7694,
+      "serialized_pseudo_one_bytes": 974
+    },
+    "P2_NoCRT": {
+      "u": 384,
+      "k": 1,
+      "L": 384,
+      "B_blk": 1,
+      "b_q": 60,
+      "serialization_source": "full_protocol_output",
+      "theory_state_one_bytes": 2956,
+      "theory_state_all_bytes": 23648,
+      "theory_public_stage_bytes": 23040,
+      "theory_pseudo_one_bytes": 2880,
+      "theory_pseudo_t_bytes": 14400,
+      "theory_pseudo_n_bytes": 23040,
+      "theory_total_m_stages_t_bytes": 135968,
+      "serialized_state_one_bytes": 2968,
+      "serialized_public_stage_bytes": 23054,
+      "serialized_pseudo_one_bytes": 2894
+    },
+    "Large_u8192_CRT": {
+      "u": 8192,
+      "k": 3,
+      "L": 2731,
+      "B_blk": 1,
+      "b_q": 60,
+      "serialization_source": "dimension_matched_wire_framing",
+      "theory_state_one_bytes": 20559,
+      "theory_state_all_bytes": 164468,
+      "theory_public_stage_bytes": 163860,
+      "theory_pseudo_one_bytes": 20483,
+      "theory_pseudo_t_bytes": 102413,
+      "theory_pseudo_n_bytes": 163860,
+      "theory_total_m_stages_t_bytes": 963286,
+      "serialized_state_one_bytes": 20571,
+      "serialized_public_stage_bytes": 163874,
+      "serialized_pseudo_one_bytes": 20497
+    },
+    "Large_u8192_NoCRT": {
+      "u": 8192,
+      "k": 1,
+      "L": 8192,
+      "B_blk": 1,
+      "b_q": 60,
+      "serialization_source": "dimension_matched_wire_framing",
+      "theory_state_one_bytes": 61516,
+      "theory_state_all_bytes": 492128,
+      "theory_public_stage_bytes": 491520,
+      "theory_pseudo_one_bytes": 61440,
+      "theory_pseudo_t_bytes": 307200,
+      "theory_pseudo_n_bytes": 491520,
+      "theory_total_m_stages_t_bytes": 2888288,
+      "serialized_state_one_bytes": 61528,
+      "serialized_public_stage_bytes": 491534,
+      "serialized_pseudo_one_bytes": 61454
+    }
+  }
+}
